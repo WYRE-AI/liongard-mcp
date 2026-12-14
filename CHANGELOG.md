@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Security
+
+- Bump vite to 8.4.3 (via lockfile refresh) to fix CVE-2026-140097 / GHSA-p4f5-76q4-ffq7 in the dev server (WYREAI-2194).
+
 ### Added
 
 - **Interactive detection card via MCP Apps (SEP-1865).** `liongard_detections_get` results now render as an interactive card in MCP Apps hosts (Claude Desktop/web, and other hosts advertising the `io.modelcontextprotocol/ui` extension), instead of a wall of JSON. The card shows the detection type, severity, and status as badges, resolves the raw `SystemID` / `EnvironmentID` into system and environment names server-side, and shows detected/resolved timestamps plus the description. The card is read-only — Liongard detections have no safe single write action, so no round-trip is exposed. Non-App hosts are unaffected: the tool's JSON payload is unchanged apart from a new `_card` field.

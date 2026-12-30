@@ -1,5 +1,6 @@
 import { headerTotal, totalFields, validTotal } from "./pagination-headers.js";
 
+/** Tool schema for the single-object response option, disabled by default. */
 export const paginationOption = {
   includePaginationMetadata: {
     type: "boolean",
@@ -8,6 +9,7 @@ export const paginationOption = {
   },
 };
 
+/** Returns v2 tool schema properties for metadata, page (default 1), and page size (default 50). */
 export function v2PaginationProperties(defaultSize = 50) {
   return {
     ...paginationOption,
@@ -30,6 +32,7 @@ type Pagination = {
   nextPage: number | null;
 };
 
+/** MCP text content with an optional error flag and optional pagination details in _meta. */
 export type ToolResult = {
   content: { type: "text"; text: string }[];
   isError?: boolean;
@@ -38,11 +41,15 @@ export type ToolResult = {
 
 type PageParams = { page?: number; pageSize?: number };
 
-// Leave omitted parameters alone so each SDK endpoint keeps its own defaults.
+/**
+ * Returns page and pageSize for the SDK. A page alone implies defaultSize (50).
+ * Omitting both leaves both undefined so the endpoint can apply its defaults.
+ */
 export function pageParams({ page, pageSize }: PageParams, defaultSize = 50) {
   return { page, pageSize: pageSize ?? (page === undefined ? undefined : defaultSize) };
 }
 
+/** Narrows a value to a non-null, non-array object. */
 export function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -86,8 +93,14 @@ function json(value: unknown) {
   return { type: "text" as const, text: JSON.stringify(value, null, 2) };
 }
 
-// A missing params object denotes an uncapped v1 call. An empty object denotes
-// a paginated endpoint using its defaults.
+/**
+ * Omitted params mean an uncapped v1 list, returned unchanged by default.
+ * Passing {} enables pagination with fallback values of page 1 and page size 50.
+ * Paginated results include the original JSON and a separate pagination text item.
+ * With includePaginationMetadata, one text item contains items and top-level page
+ * fields. Uncapped lists then count as a single complete page.
+ * Both pagination formats also set _meta.pagination. Unrecognized payloads pass through unchanged.
+ */
 export function listResult(response: unknown, args: Record<string, unknown>, params?: PageParams): ToolResult {
   const envelope = args.includePaginationMetadata === true;
   if (!params && !envelope) return { content: [json(response)] };

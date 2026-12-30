@@ -7,6 +7,7 @@ const credentials = { instance: "example", apiKey: "test" };
 const args = { pageSize: 2, includePaginationMetadata: true };
 
 afterEach(() => {
+  vi.restoreAllMocks();
   resetClient();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -62,11 +63,16 @@ it("skips invalid counts and accepts zero from a later header", async () => {
 it.each(["{", "null", '{"total":false}', '{"total":"1e3"}', '{"total":9007199254740992}'])(
   "ignores malformed counts and falls back to page length for %s",
   async (pagination) => {
+    const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("fetch", async () => Response.json([1, 2], {
       headers: { "X-Total-Count": "-2", "X-Total": "2.5", "X-Total-Rows": "2abc", "X-Pagination": pagination },
     }));
     const result = await handleAgentTool("liongard_agents_list", args, credentials);
+    expect(result.isError).not.toBe(true);
     expect(result._meta?.pagination).toEqual({ page: 1, pageSize: 2, hasMore: true, nextPage: 2 });
+    expect(diagnostic.mock.calls).toEqual(
+      pagination === "{" ? [["Ignoring invalid JSON in X-Pagination header."]] : []
+    );
   }
 );
 

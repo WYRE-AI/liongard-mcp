@@ -21,7 +21,7 @@ export const detectionTools: Tool[] = [
   {
     name: "liongard_detections_list",
     description:
-      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

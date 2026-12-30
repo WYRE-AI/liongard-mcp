@@ -15,7 +15,7 @@ export const environmentTools: Tool[] = [
   {
     name: "liongard_environments_list",
     description:
-      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

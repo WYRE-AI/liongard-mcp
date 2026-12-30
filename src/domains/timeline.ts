@@ -17,7 +17,7 @@ export const timelineTools: Tool[] = [
   {
     name: "liongard_timeline_list",
     description:
-      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. Pages start at 1 and the client requests 50 entries by default. The endpoint may ignore pagination. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. Pages start at 1 and the client requests 50 entries by default. The endpoint may ignore pagination. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

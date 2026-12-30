@@ -16,7 +16,7 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_identities",
     description:
-      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {
@@ -54,7 +54,7 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_devices",
     description:
-      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

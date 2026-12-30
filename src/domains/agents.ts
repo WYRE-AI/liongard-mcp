@@ -16,7 +16,7 @@ export const agentTools: Tool[] = [
   {
     name: "liongard_agents_list",
     description:
-      "List agents in Liongard with pagination. Agents are installed on-premise to facilitate inspections and data collection. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List agents in Liongard with pagination. Agents are installed on-premise to facilitate inspections and data collection. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

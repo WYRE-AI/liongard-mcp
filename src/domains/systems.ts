@@ -17,7 +17,7 @@ export const systemTools: Tool[] = [
   {
     name: "liongard_systems_list",
     description:
-      "List systems in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "List systems in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: v1PaginationProperties,

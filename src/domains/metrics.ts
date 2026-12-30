@@ -25,7 +25,7 @@ export const metricTools: Tool[] = [
   {
     name: "liongard_metrics_evaluate",
     description:
-      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {
@@ -46,7 +46,7 @@ export const metricTools: Tool[] = [
   {
     name: "liongard_metrics_evaluate_systems",
     description:
-      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
+      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {

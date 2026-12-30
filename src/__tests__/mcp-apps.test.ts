@@ -12,7 +12,8 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import worker, { type Env } from "../worker.js";
+import type { Env } from "../worker.js";
+import { mcp } from "./worker-helpers.js";
 import {
   applyBrandInjection,
   buildDetectionCard,
@@ -34,23 +35,7 @@ vi.mock("@wyre-technology/node-liongard", () => ({
   },
 }));
 
-const MCP_HEADERS = {
-  Accept: "application/json, text/event-stream",
-  "Content-Type": "application/json",
-};
-
 const ENV_CREDS: Env = { LIONGARD_API_KEY: "key", LIONGARD_INSTANCE: "acme" };
-
-async function mcp(body: unknown, env: Env = {}): Promise<Response> {
-  return worker.fetch(
-    new Request("http://worker.local/mcp", {
-      method: "POST",
-      headers: MCP_HEADERS,
-      body: JSON.stringify(body),
-    }),
-    env
-  );
-}
 
 const RENDERABLE_TOOLS = ["liongard_detections_get"];
 

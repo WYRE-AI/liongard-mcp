@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listResult, v2PaginationProperties, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Metric domain tool definitions
@@ -24,7 +25,7 @@ export const metricTools: Tool[] = [
   {
     name: "liongard_metrics_evaluate",
     description:
-      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs.",
+      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: {
@@ -38,21 +39,14 @@ export const metricTools: Tool[] = [
           items: { type: "number" },
           description: "Optional array of environment IDs to filter by",
         },
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
       },
     },
   },
   {
     name: "liongard_metrics_evaluate_systems",
     description:
-      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs.",
+      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: {
@@ -66,14 +60,7 @@ export const metricTools: Tool[] = [
           items: { type: "number" },
           description: "Optional array of environment IDs to filter by",
         },
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
       },
     },
   },
@@ -86,7 +73,7 @@ export async function handleMetricTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {
@@ -104,17 +91,16 @@ export async function handleMetricTool(
         page?: number;
         pageSize?: number;
       };
+      const pagination = { page: params.page ?? 1, pageSize: params.pageSize ?? 50 };
       const response = await client.metrics.evaluate({
         MetricIDs: params.MetricIDs,
         EnvironmentIDs: params.EnvironmentIDs,
         Pagination: {
-          Page: params.page ?? 1,
-          PageSize: params.pageSize ?? 50,
+          Page: pagination.page,
+          PageSize: pagination.pageSize,
         },
       });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      return listResult(response, args, pagination);
     }
 
     case "liongard_metrics_evaluate_systems": {
@@ -124,17 +110,16 @@ export async function handleMetricTool(
         page?: number;
         pageSize?: number;
       };
+      const pagination = { page: params.page ?? 1, pageSize: params.pageSize ?? 50 };
       const response = await client.metrics.evaluateSystems({
         MetricIDs: params.MetricIDs,
         EnvironmentIDs: params.EnvironmentIDs,
         Pagination: {
-          Page: params.page ?? 1,
-          PageSize: params.pageSize ?? 50,
+          Page: pagination.page,
+          PageSize: pagination.pageSize,
         },
       });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      return listResult(response, args, pagination);
     }
 
     default:

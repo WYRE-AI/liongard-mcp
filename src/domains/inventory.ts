@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listResult, v2PaginationProperties, pageParams, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Inventory domain tool definitions
@@ -15,7 +16,7 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_identities",
     description:
-      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs.",
+      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: {
@@ -24,14 +25,7 @@ export const inventoryTools: Tool[] = [
           description:
             "REQUIRED. Liongard Environment ID to scope the query to. Use liongard_environments_list to discover environment IDs.",
         },
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
         filters: {
           type: "array",
           description:
@@ -60,7 +54,7 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_devices",
     description:
-      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs.",
+      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: {
@@ -69,14 +63,7 @@ export const inventoryTools: Tool[] = [
           description:
             "REQUIRED. Liongard Environment ID to scope the query to. Use liongard_environments_list to discover environment IDs.",
         },
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
         filters: {
           type: "array",
           description:
@@ -111,7 +98,7 @@ export async function handleInventoryTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {
@@ -123,15 +110,13 @@ export async function handleInventoryTool(
         filters?: Array<Record<string, unknown>> | Record<string, unknown>;
       };
       try {
+        const pagination = pageParams(params);
         const response = await client.inventory.identities.list({
           environment: params.environment,
-          page: params.page,
-          pageSize: params.pageSize,
+          ...pagination,
           filters: params.filters,
         });
-        return {
-          content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-        };
+        return listResult(response, args, pagination);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return {
@@ -157,15 +142,13 @@ export async function handleInventoryTool(
         filters?: Array<Record<string, unknown>> | Record<string, unknown>;
       };
       try {
+        const pagination = pageParams(params);
         const response = await client.inventory.devices.list({
           environment: params.environment,
-          page: params.page,
-          pageSize: params.pageSize,
+          ...pagination,
           filters: params.filters,
         });
-        return {
-          content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-        };
+        return listResult(response, args, pagination);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return {

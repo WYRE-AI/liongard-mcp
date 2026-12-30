@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import type { ToolResult } from "../utils/pagination.js";
 import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
@@ -16,7 +17,7 @@ export const timelineTools: Tool[] = [
   {
     name: "liongard_timeline_list",
     description:
-      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. Pages start at 1 and the client requests 50 entries by default. The endpoint may ignore pagination.",
+      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. Pages start at 1 and the client requests 50 entries by default. The endpoint may ignore pagination. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: {
@@ -37,7 +38,7 @@ export async function handleTimelineTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {

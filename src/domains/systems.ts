@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import type { ToolResult } from "../utils/pagination.js";
 import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
@@ -16,7 +17,7 @@ export const systemTools: Tool[] = [
   {
     name: "liongard_systems_list",
     description:
-      "List systems in Liongard. Pages start at 1. Omit page and pageSize to return all records.",
+      "List systems in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. Set includePaginationMetadata to true for a single object with items and pagination.",
     inputSchema: {
       type: "object",
       properties: v1PaginationProperties,
@@ -46,7 +47,7 @@ export async function handleSystemTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {

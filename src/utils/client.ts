@@ -14,6 +14,7 @@
  */
 
 import type { LiongardClient } from "@wyre-technology/node-liongard";
+import { capturePaginationHeaders } from "./pagination-headers.js";
 
 let _client: LiongardClient | null = null;
 
@@ -30,11 +31,13 @@ export async function createClientDirect(
   creds: LiongardCredentials
 ): Promise<LiongardClient> {
   const { LiongardClient } = await import("@wyre-technology/node-liongard");
-  return new LiongardClient({
+  const client = new LiongardClient({
     instance: creds.instance,
     apiKey: creds.apiKey,
     rateLimit: { enabled: false },
   });
+  capturePaginationHeaders(client);
+  return client;
 }
 
 /**
@@ -68,12 +71,7 @@ export async function getClient(
       );
     }
 
-    const { LiongardClient } = await import("@wyre-technology/node-liongard");
-    _client = new LiongardClient({
-      instance,
-      apiKey,
-      rateLimit: { enabled: false },
-    });
+    _client = await createClientDirect({ instance, apiKey });
   }
   return _client;
 }

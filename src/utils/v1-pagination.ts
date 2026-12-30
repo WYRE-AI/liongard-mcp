@@ -1,8 +1,12 @@
+import { copyHeaderTotal } from "./pagination-headers.js";
+import { isObject, listResult, paginationOption } from "./pagination.js";
+
 /**
  * Shared input schema for v1 list tools' optional one-based `page` and
  * `pageSize` (items per page) parameters.
  */
 export const v1PaginationProperties = {
+  ...paginationOption,
   page: {
     type: "integer",
     minimum: 1,
@@ -10,13 +14,9 @@ export const v1PaginationProperties = {
   },
   pageSize: {
     type: "number",
-    description: "Items per page. No fixed default. Omit both page and pageSize for all records.",
+    description: "Items per page. Defaults to 50 when page is supplied. Omit both page and pageSize for all records.",
   },
 };
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 // Translate only page references, leaving counts, flags and record fields intact.
 function oneBasedPages(metadata: Record<string, unknown>) {
@@ -40,6 +40,7 @@ function normalizeResponse(response: unknown) {
   if (!isObject(response)) return response;
 
   const result = oneBasedPages(response);
+  copyHeaderTotal(response, result);
   for (const key of ["Pagination", "pagination", "Meta", "meta"]) {
     const metadata = response[key];
     if (isObject(metadata)) result[key] = oneBasedPages(metadata);
@@ -67,7 +68,7 @@ export async function listV1(
   // The timeline client always sends pagination, even with no arguments.
   defaultPageSize?: number
 ) {
-  const { page, pageSize = defaultPageSize } = args;
+  const { page, pageSize = defaultPageSize ?? (page === undefined ? undefined : 50) } = args;
   if (
     page !== undefined &&
     (typeof page !== "number" || !Number.isSafeInteger(page) || page < 1)
@@ -83,7 +84,9 @@ export async function listV1(
     page: paginated ? (page ?? 1) - 1 : undefined,
     pageSize: pageSize as number | undefined,
   });
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(normalizeResponse(response), null, 2) }],
-  };
+  return listResult(
+    normalizeResponse(response),
+    args,
+    paginated ? { page: page ?? 1, pageSize: pageSize as number } : undefined
+  );
 }

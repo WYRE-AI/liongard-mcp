@@ -116,7 +116,7 @@ describe("environments domain", () => {
 
         expect(mockClient.environments.list).toHaveBeenCalledWith({
           page: undefined,
-          pageSize: undefined,
+          pageSize: 50,
         });
       });
     });

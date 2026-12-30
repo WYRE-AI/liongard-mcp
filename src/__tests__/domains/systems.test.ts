@@ -64,7 +64,7 @@ describe("systems domain", () => {
         });
 
         expect(mockClient.systems.list).toHaveBeenCalledWith({
-          page: 1,
+          page: 0,
           pageSize: 50,
         });
         expect(result.isError).toBeUndefined();

@@ -108,6 +108,22 @@ Local HTTP without a secret is development-only. It binds `127.0.0.1` and logs a
 MCP_TRANSPORT=http MCP_ALLOW_INSECURE_DEV=1 npm start
 ```
 
+### List pagination
+
+Use whole numbers starting at `page: 1`. For example, pass `{"page": 1, "pageSize": 100}`
+to `liongard_inspections_launchpoints` for the first 100 records, then change
+`page` to 2 for the next 100.
+
+- `liongard_inspections_launchpoints`, `liongard_inspections_inspectors`, and
+  `liongard_systems_list` return all records when you omit both parameters.
+  The client sets no default page size and the v1 API documents none.
+- `liongard_timeline_list` requests the first 50 entries by default. This is
+  the client default. The v1 timeline endpoint may ignore pagination.
+
+These four tools translate page 1 to v1 page 0. They return plain arrays intact.
+When Liongard includes pagination metadata, the tools preserve totals and
+continuation hints and display page numbers starting at 1.
+
 ## Development
 
 ```bash

@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
  * System domain tool definitions
@@ -15,19 +16,10 @@ export const systemTools: Tool[] = [
   {
     name: "liongard_systems_list",
     description:
-      "List systems in Liongard with pagination. Systems are infrastructure components discovered through inspections.",
+      "List systems in Liongard. Pages start at 1. Omit page and pageSize to return all records.",
     inputSchema: {
       type: "object",
-      properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
-      },
+      properties: v1PaginationProperties,
     },
   },
   {
@@ -59,14 +51,7 @@ export async function handleSystemTool(
 
   switch (name) {
     case "liongard_systems_list": {
-      const params = args as { page?: number; pageSize?: number };
-      const response = await client.systems.list({
-        page: params.page,
-        pageSize: params.pageSize,
-      });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      return listV1(args, (params) => client.systems.list(params));
     }
 
     case "liongard_systems_get": {

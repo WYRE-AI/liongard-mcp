@@ -57,20 +57,20 @@ describe("timeline domain", () => {
         });
 
         expect(mockClient.timeline.list).toHaveBeenCalledWith({
-          page: 1,
+          page: 0,
           pageSize: 50,
         });
         expect(result.isError).toBeUndefined();
       });
 
-      it("should call with all-undefined params when none provided", async () => {
+      it("should start the default 50-entry request at upstream page zero", async () => {
         mockClient.timeline.list.mockResolvedValue([]);
 
         await handleTimelineTool("liongard_timeline_list", {});
 
         expect(mockClient.timeline.list).toHaveBeenCalledWith({
-          page: undefined,
-          pageSize: undefined,
+          page: 0,
+          pageSize: 50,
         });
       });
     });

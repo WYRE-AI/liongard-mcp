@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
  * Inspection domain tool definitions
@@ -15,37 +16,19 @@ export const inspectionTools: Tool[] = [
   {
     name: "liongard_inspections_inspectors",
     description:
-      "List available inspectors (inspection types) in Liongard with pagination. Inspectors define what data is collected.",
+      "List available inspectors (inspection types) in Liongard. Pages start at 1. Omit page and pageSize to return all records.",
     inputSchema: {
       type: "object",
-      properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
-      },
+      properties: v1PaginationProperties,
     },
   },
   {
     name: "liongard_inspections_launchpoints",
     description:
-      "List launchpoints (configured inspection instances) in Liongard with pagination. Launchpoints are configured instances of inspectors tied to environments.",
+      "List launchpoints (configured inspection instances) in Liongard. Pages start at 1. Omit page and pageSize to return all records.",
     inputSchema: {
       type: "object",
-      properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
-      },
+      properties: v1PaginationProperties,
     },
   },
   {
@@ -108,25 +91,11 @@ export async function handleInspectionTool(
 
   switch (name) {
     case "liongard_inspections_inspectors": {
-      const params = args as { page?: number; pageSize?: number };
-      const response = await client.inspectors.list({
-        page: params.page,
-        pageSize: params.pageSize,
-      });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      return listV1(args, (params) => client.inspectors.list(params));
     }
 
     case "liongard_inspections_launchpoints": {
-      const params = args as { page?: number; pageSize?: number };
-      const response = await client.launchpoints.list({
-        page: params.page,
-        pageSize: params.pageSize,
-      });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      return listV1(args, (params) => client.launchpoints.list(params));
     }
 
     case "liongard_inspections_create_launchpoint": {

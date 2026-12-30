@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
  * Timeline domain tool definitions
@@ -15,17 +16,14 @@ export const timelineTools: Tool[] = [
   {
     name: "liongard_timeline_list",
     description:
-      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. page/pageSize are accepted but may be ignored by the v1 endpoint.",
+      "List timeline entries in Liongard via GET /api/v1/timeline. Returns a plain array of inspection events and configuration changes. Pages start at 1 and the client requests 50 entries by default. The endpoint may ignore pagination.",
     inputSchema: {
       type: "object",
       properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
+        ...v1PaginationProperties,
         pageSize: {
           type: "number",
-          description: "Number of items per page (default: 50)",
+          description: "Items per page requested by the client (default: 50).",
         },
       },
     },
@@ -44,18 +42,8 @@ export async function handleTimelineTool(
 
   switch (name) {
     case "liongard_timeline_list": {
-      const params = args as {
-        page?: number;
-        pageSize?: number;
-      };
       try {
-        const response = await client.timeline.list({
-          page: params.page,
-          pageSize: params.pageSize,
-        });
-        return {
-          content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-        };
+        return await listV1(args, (params) => client.timeline.list(params), 50);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return {

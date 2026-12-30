@@ -90,7 +90,7 @@ describe("inspections domain", () => {
         );
 
         expect(mockClient.inspectors.list).toHaveBeenCalledWith({
-          page: 1,
+          page: 0,
           pageSize: 25,
         });
         expect(result.isError).toBeUndefined();
@@ -108,7 +108,7 @@ describe("inspections domain", () => {
         );
 
         expect(mockClient.launchpoints.list).toHaveBeenCalledWith({
-          page: 2,
+          page: 1,
           pageSize: 10,
         });
         expect(result.isError).toBeUndefined();

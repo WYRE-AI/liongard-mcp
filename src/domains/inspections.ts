@@ -7,7 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
-import type { ToolResult } from "../utils/pagination.js";
+import { paginationDescription, type ToolResult } from "../utils/pagination.js";
 import { listV1, v1PaginationProperties } from "../utils/v1-pagination.js";
 
 /**
@@ -17,7 +17,8 @@ export const inspectionTools: Tool[] = [
   {
     name: "liongard_inspections_inspectors",
     description:
-      "List available inspectors (inspection types) in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List available inspectors (inspection types) in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: v1PaginationProperties,
@@ -26,7 +27,8 @@ export const inspectionTools: Tool[] = [
   {
     name: "liongard_inspections_launchpoints",
     description:
-      "List launchpoints (configured inspection instances) in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List launchpoints (configured inspection instances) in Liongard. Pages start at 1. Supplying page alone requests 50 records. Omit page and pageSize to return all records. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: v1PaginationProperties,

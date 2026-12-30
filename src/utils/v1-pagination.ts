@@ -1,5 +1,5 @@
 import { copyHeaderTotal } from "./pagination-headers.js";
-import { isObject, listResult, paginationOption } from "./pagination.js";
+import { isObject, listResult, pageParams, pageSizeProperty, paginationOption } from "./pagination.js";
 
 /**
  * Shared input schema for v1 list tools' optional one-based `page` and
@@ -12,10 +12,9 @@ export const v1PaginationProperties = {
     minimum: 1,
     description: "Page number, starting at 1. Omit to start at the first record.",
   },
-  pageSize: {
-    type: "number",
-    description: "Items per page. Defaults to 50 when page is supplied. Omit both page and pageSize for all records.",
-  },
+  pageSize: pageSizeProperty(
+    "Items per page. Defaults to 50 when page is supplied. Omit both page and pageSize for all records."
+  ),
 };
 
 // Translate only page references, leaving counts, flags and record fields intact.
@@ -59,7 +58,7 @@ function normalizeResponse(response: unknown) {
  *   this default enables pagination even when the caller omits both arguments.
  * @returns A tool result with JSON text. Page references in response metadata
  *   are one-based, while records, counts, and flags remain unchanged. If a
- *   supplied page is not a positive safe integer, returns an `isError` result
+ *   supplied page or page size is invalid, returns an `isError` result
  *   without calling `list`.
  */
 export async function listV1(
@@ -68,7 +67,7 @@ export async function listV1(
   // The timeline client always sends pagination, even with no arguments.
   defaultPageSize?: number
 ) {
-  const { page, pageSize = defaultPageSize ?? (page === undefined ? undefined : 50) } = args;
+  const { page } = args;
   if (
     page !== undefined &&
     (typeof page !== "number" || !Number.isSafeInteger(page) || page < 1)
@@ -79,14 +78,17 @@ export async function listV1(
     };
   }
 
+  const params = pageParams(args, defaultPageSize);
+  if ("content" in params) return params;
+  const { pageSize } = params;
   const paginated = page !== undefined || pageSize !== undefined;
   const response = await list({
     page: paginated ? (page ?? 1) - 1 : undefined,
-    pageSize: pageSize as number | undefined,
+    pageSize,
   });
   return listResult(
     normalizeResponse(response),
     args,
-    paginated ? { page: page ?? 1, pageSize: pageSize as number } : undefined
+    paginated ? { page: page ?? 1, pageSize } : undefined
   );
 }

@@ -7,7 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
-import { listResult, v2PaginationProperties, pageParams, type ToolResult } from "../utils/pagination.js";
+import { listResult, v2PaginationProperties, pageParams, paginationDescription, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Inventory domain tool definitions
@@ -16,7 +16,8 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_identities",
     description:
-      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List asset identities in Liongard for a specific environment. Identities represent users, accounts, and other identity entities discovered through inspections. Use liongard_environments_list to find environment IDs. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -54,7 +55,8 @@ export const inventoryTools: Tool[] = [
   {
     name: "liongard_inventory_devices",
     description:
-      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List device profiles in Liongard for a specific environment. Device profiles represent hardware and software assets discovered through inspections. Use liongard_environments_list to find environment IDs. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -105,12 +107,11 @@ export async function handleInventoryTool(
     case "liongard_inventory_identities": {
       const params = args as {
         environment: number;
-        page?: number;
-        pageSize?: number;
         filters?: Array<Record<string, unknown>> | Record<string, unknown>;
       };
       try {
-        const pagination = pageParams(params);
+        const pagination = pageParams(args);
+        if ("content" in pagination) return pagination;
         const response = await client.inventory.identities.list({
           environment: params.environment,
           ...pagination,
@@ -137,12 +138,11 @@ export async function handleInventoryTool(
     case "liongard_inventory_devices": {
       const params = args as {
         environment: number;
-        page?: number;
-        pageSize?: number;
         filters?: Array<Record<string, unknown>> | Record<string, unknown>;
       };
       try {
-        const pagination = pageParams(params);
+        const pagination = pageParams(args);
+        if ("content" in pagination) return pagination;
         const response = await client.inventory.devices.list({
           environment: params.environment,
           ...pagination,

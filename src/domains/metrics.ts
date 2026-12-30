@@ -7,7 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
-import { listResult, v2PaginationProperties, type ToolResult } from "../utils/pagination.js";
+import { listResult, v2PaginationProperties, pageParams, paginationDescription, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Metric domain tool definitions
@@ -25,7 +25,8 @@ export const metricTools: Tool[] = [
   {
     name: "liongard_metrics_evaluate",
     description:
-      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "Evaluate metrics across all systems. Optionally filter by specific metric IDs and environment IDs. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -46,7 +47,8 @@ export const metricTools: Tool[] = [
   {
     name: "liongard_metrics_evaluate_systems",
     description:
-      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "Evaluate metrics grouped per system. Optionally filter by specific metric IDs and environment IDs. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -88,10 +90,10 @@ export async function handleMetricTool(
       const params = args as {
         MetricIDs?: number[];
         EnvironmentIDs?: number[];
-        page?: number;
-        pageSize?: number;
       };
-      const pagination = { page: params.page ?? 1, pageSize: params.pageSize ?? 50 };
+      const paging = pageParams(args);
+      if ("content" in paging) return paging;
+      const pagination = { page: paging.page ?? 1, pageSize: paging.pageSize ?? 50 };
       const response = await client.metrics.evaluate({
         MetricIDs: params.MetricIDs,
         EnvironmentIDs: params.EnvironmentIDs,
@@ -107,10 +109,10 @@ export async function handleMetricTool(
       const params = args as {
         MetricIDs?: number[];
         EnvironmentIDs?: number[];
-        page?: number;
-        pageSize?: number;
       };
-      const pagination = { page: params.page ?? 1, pageSize: params.pageSize ?? 50 };
+      const paging = pageParams(args);
+      if ("content" in paging) return paging;
+      const pagination = { page: paging.page ?? 1, pageSize: paging.pageSize ?? 50 };
       const response = await client.metrics.evaluateSystems({
         MetricIDs: params.MetricIDs,
         EnvironmentIDs: params.EnvironmentIDs,

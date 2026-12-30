@@ -37,7 +37,8 @@ Set `MCP_TRANSPORT=http` and provide a real `CONDUIT_S2S_SECRET`. Use `AUTH_MODE
 `AUTH_MODE=gateway` for per-request Liongard credentials. Both modes require a
 valid [`X-Gateway-S2S` signature](#http-authentication) on every `/mcp` request.
 
-The HTTP server refuses to start if the secret is missing or a known placeholder.
+The HTTP server refuses to start if the secret is missing, is a known placeholder,
+or has fewer than 32 characters after trimming whitespace.
 For local development only, `MCP_ALLOW_INSECURE_DEV=1` permits an empty secret
 and binds only to `127.0.0.1`. The image sets `MCP_HTTP_HOST=0.0.0.0`, so unset
 it or set it to `127.0.0.1` for this mode.
@@ -96,8 +97,8 @@ Copy [`.env.example`](.env.example). Stdio and `AUTH_MODE=env` read the Liongard
 | `LIONGARD_INSTANCE` | For stdio and `AUTH_MODE=env` | Liongard instance hostname (for example `yourorg.app.liongard.com`) |
 | `MCP_TRANSPORT` | No | `stdio` (default) or `http` |
 | `AUTH_MODE` | No | `env` (default) or `gateway`. Gateway mode requires `X-Liongard-API-Key` and `X-Liongard-Instance` on each `/mcp` request and never falls back to `LIONGARD_*`. |
-| `CONDUIT_S2S_SECRET` | Yes for HTTP | Service-to-service secret. The HTTP server logs an error and exits non-zero when this is empty or a known placeholder. Compose will not start without it. Never commit a real value. Generate one with `openssl rand -hex 32`. |
-| `MCP_ALLOW_INSECURE_DEV` | No | Set to `1` only for local development to start HTTP without `CONDUIT_S2S_SECRET`. The process logs a warning, does not enforce `X-Gateway-S2S`, and binds `127.0.0.1` only. A non-loopback `MCP_HTTP_HOST` refuses startup. A known placeholder secret is still refused. |
+| `CONDUIT_S2S_SECRET` | Yes for HTTP | Service-to-service secret. The HTTP server logs an error and exits non-zero when the trimmed secret is empty, a known placeholder, or shorter than 32 characters. Compose will not start without it. Never commit a real value. Generate one with `openssl rand -hex 32`. |
+| `MCP_ALLOW_INSECURE_DEV` | No | Set to `1` only for local development to start HTTP without `CONDUIT_S2S_SECRET`. The process logs a warning, does not enforce `X-Gateway-S2S`, and binds `127.0.0.1` only. A non-loopback `MCP_HTTP_HOST` refuses startup. Known placeholders and short non-empty secrets are still refused. |
 | `MCP_HTTP_HOST` | No | Bind address when a real `CONDUIT_S2S_SECRET` is set. Unset keeps `0.0.0.0`, which is what the container image sets, so container deploys stay on every interface inside the container. Without a secret the dev bypass binds `127.0.0.1` instead. |
 | `MCP_HTTP_PORT` | No | HTTP port. Defaults to `8080`. |
 
@@ -124,7 +125,7 @@ In `AUTH_MODE=gateway`, `/mcp` also requires `X-Liongard-API-Key` and `X-Liongar
 The checked-in Compose service is gateway mode. It publishes `127.0.0.1:8080:8080`, requires `CONDUIT_S2S_SECRET`, and does not set `LIONGARD_API_KEY`, `LIONGARD_INSTANCE`, or `env_file`.
 
 ```bash
-CONDUIT_S2S_SECRET=your-s2s-secret docker compose up --build
+CONDUIT_S2S_SECRET="${CONDUIT_S2S_SECRET:?Set the gateway secret}" docker compose up --build
 ```
 
 ## Usage

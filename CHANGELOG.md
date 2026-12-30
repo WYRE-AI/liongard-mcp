@@ -41,6 +41,15 @@
 
 ### Changed
 
+- All 11 paginated list tools reject an explicit `pageSize` that is not a positive
+  integer before requesting list data from Liongard. They accept positive integers
+  above 2000 and request 2000 items instead. Omitting `pageSize` preserves existing
+  defaults and unpaginated requests.
+  When the requested `pageSize` is above 2000 and Liongard returns a recognizable
+  list, the server reports `pageSize: 2000` in `_meta.pagination`. It also reports
+  2000 in the separate pagination text item by default, or in the combined object
+  when `includePaginationMetadata` is `true`. The default response's first text
+  item may still contain Liongard's original pagination fields.
 - README documents creating a `read:packages` PAT and setting `NODE_AUTH_TOKEN`
   (Cloudflare) / build-time `GITHUB_TOKEN` (DigitalOcean) before deploying or installing.
 

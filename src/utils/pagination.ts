@@ -1,5 +1,18 @@
 import { headerTotal, totalFields, validTotal } from "./pagination-headers.js";
 
+const maxPageSize = 2000;
+const pageSizeRule =
+  `pageSize must be a positive integer. The tool accepts positive integers above ${maxPageSize} and requests ${maxPageSize} items instead.`;
+
+/** Shared response options and pageSize rule for paginated tool descriptions. */
+export const paginationDescription =
+  `Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage. ${pageSizeRule}`;
+
+/** Builds a pageSize schema that accepts oversized integers for clamping. */
+export function pageSizeProperty(description: string) {
+  return { type: "integer", minimum: 1, description: `${description} ${pageSizeRule}` };
+}
+
 /** Tool schema for the single-object response option, disabled by default. */
 export const paginationOption = {
   includePaginationMetadata: {
@@ -17,10 +30,7 @@ export function v2PaginationProperties(defaultSize = 50) {
       type: "number",
       description: "Page number (1-indexed, default: 1)",
     },
-    pageSize: {
-      type: "number",
-      description: `Number of items per page (default: ${defaultSize})`,
-    },
+    pageSize: pageSizeProperty(`Number of items per page (default: ${defaultSize}).`),
   };
 }
 
@@ -42,11 +52,28 @@ export type ToolResult = {
 type PageParams = { page?: number; pageSize?: number };
 
 /**
- * Returns page and pageSize for the SDK. A page alone implies defaultSize (50).
- * Omitting both leaves both undefined so the endpoint can apply its defaults.
+ * Validates an explicit pageSize as a positive integer and caps it at 2000.
+ * @param args Tool arguments. An undefined pageSize counts as omitted.
+ * @param fallbackSize Size to use when omitted. Defaults to 50 if page is set
+ *   and undefined otherwise. Detections passes 25 when page is set and
+ *   leaves the SDK to apply its default of 25 when both are omitted.
+ * @returns The page and effective pageSize for the SDK, or an isError tool
+ *   result if the supplied pageSize is invalid.
  */
-export function pageParams({ page, pageSize }: PageParams, defaultSize = 50) {
-  return { page, pageSize: pageSize ?? (page === undefined ? undefined : defaultSize) };
+export function pageParams(
+  args: Record<string, unknown>,
+  fallbackSize = args.page === undefined ? undefined : 50
+): PageParams | ToolResult {
+  const page = args.page as number | undefined;
+  const { pageSize } = args;
+  if (pageSize === undefined) return { page, pageSize: fallbackSize };
+  if (typeof pageSize !== "number" || !Number.isInteger(pageSize) || pageSize < 1) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: "pageSize must be a positive integer." }],
+    };
+  }
+  return { page, pageSize: Math.min(pageSize, maxPageSize) };
 }
 
 /** Narrows a value to a non-null, non-array object. */
@@ -54,7 +81,13 @@ export function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function readPagination(body: Record<string, unknown>, items: unknown[], params: PageParams, fallbackTotal?: number): Pagination {
+function readPagination(
+  body: Record<string, unknown>,
+  items: unknown[],
+  params: PageParams,
+  requestedSize: unknown,
+  fallbackTotal?: number
+): Pagination {
   const sources = [body.Pagination, body.pagination, body.Meta, body.meta, body].filter(isObject);
   function field(...keys: string[]) {
     for (const source of sources) {
@@ -65,7 +98,10 @@ function readPagination(body: Record<string, unknown>, items: unknown[], params:
   }
 
   const current = field("CurrentPage", "currentPage", "Page", "page");
-  const size = field("PageSize", "pageSize");
+  // Keep a clamped request consistent even if the response reports a different size.
+  const size = typeof requestedSize === "number" && requestedSize > maxPageSize
+    ? params.pageSize
+    : field("PageSize", "pageSize");
   const page = typeof current === "number" && current > 0 ? current : params.page ?? 1;
   const pageSize = typeof size === "number" && size > 0 ? size : params.pageSize ?? 50;
   const total = validTotal(field(...totalFields)) ?? fallbackTotal;
@@ -112,7 +148,7 @@ export function listResult(response: unknown, args: Record<string, unknown>, par
   if (!items) return { content: [json(response)] };
 
   const pagination = params
-    ? readPagination(body, items, params, headerTotal(response))
+    ? readPagination(body, items, params, args.pageSize, headerTotal(response))
     : { page: 1, pageSize: items.length, total: items.length, hasMore: false, nextPage: null };
   const metadata = { pagination };
   return {

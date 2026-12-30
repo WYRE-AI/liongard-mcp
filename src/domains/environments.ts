@@ -6,7 +6,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
-import { listResult, v2PaginationProperties, type ToolResult } from "../utils/pagination.js";
+import { listResult, v2PaginationProperties, pageParams, paginationDescription, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Environment domain tool definitions
@@ -15,7 +15,8 @@ export const environmentTools: Tool[] = [
   {
     name: "liongard_environments_list",
     description:
-      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -107,8 +108,8 @@ export async function handleEnvironmentTool(
 
   switch (name) {
     case "liongard_environments_list": {
-      const params = args as { page?: number; pageSize?: number };
-      const pagination = { page: params.page, pageSize: params.pageSize ?? 50 };
+      const pagination = pageParams(args, 50);
+      if ("content" in pagination) return pagination;
       const response = await client.environments.list(pagination);
       return listResult(response, args, pagination);
     }

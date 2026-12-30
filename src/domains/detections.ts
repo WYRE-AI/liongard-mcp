@@ -7,7 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
-import { listResult, v2PaginationProperties, pageParams, type ToolResult } from "../utils/pagination.js";
+import { listResult, v2PaginationProperties, pageParams, paginationDescription, type ToolResult } from "../utils/pagination.js";
 import {
   buildDetectionCard,
   DETECTION_CARD_META,
@@ -21,7 +21,8 @@ export const detectionTools: Tool[] = [
   {
     name: "liongard_detections_list",
     description:
-      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
+      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`. " +
+      paginationDescription,
     inputSchema: {
       type: "object",
       properties: {
@@ -76,14 +77,13 @@ export async function handleDetectionTool(
   switch (name) {
     case "liongard_detections_list": {
       const params = args as {
-        page?: number;
-        pageSize?: number;
         startDate?: string;
         endDate?: string;
         filters?: Array<Record<string, unknown>>;
       };
       try {
-        const pagination = pageParams(params, 25);
+        const pagination = pageParams(args, args.page === undefined ? undefined : 25);
+        if ("content" in pagination) return pagination;
         const response = await client.detections.list({
           ...pagination,
           startDate: params.startDate,

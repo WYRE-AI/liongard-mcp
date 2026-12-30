@@ -114,6 +114,17 @@ Pages start at 1. For example, `{"page": 2}` requests the second 50 systems
 from `liongard_systems_list`. Pass `pageSize` to choose a different size.
 Supplying only `pageSize` starts at the first page.
 
+All 11 paginated list tools reject an explicit `pageSize` that is not a positive
+integer before requesting list data from Liongard. They accept positive integers
+above 2000 and request 2000 items instead. Omitting `pageSize` preserves existing
+defaults and unpaginated requests.
+
+When the requested `pageSize` is above 2000 and Liongard returns a recognizable
+list, the server reports `pageSize: 2000` in `_meta.pagination`. It also reports
+2000 in the separate pagination text item by default, or in the combined object
+when `includePaginationMetadata` is `true`. The default response's first text
+item may still contain Liongard's original pagination fields.
+
 | Tools | Size when only `page` is set | When both arguments are omitted |
 | --- | --- | --- |
 | `liongard_systems_list`, `liongard_inspections_launchpoints`, `liongard_inspections_inspectors` | 50 | All records, uncapped |

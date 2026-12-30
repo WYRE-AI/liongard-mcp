@@ -164,6 +164,29 @@ describe("HTTP startup fails closed", () => {
     await expect(startHttpTransport()).rejects.toThrow("process.exit:1");
   });
 
+  it.each([false, true])(
+    "refuses a 31-character secret after trimming (insecure dev enabled: %s)",
+    async (insecureDev) => {
+      const secret = "x".repeat(31);
+      process.env.CONDUIT_S2S_SECRET = insecureDev ? ` ${secret} ` : secret;
+      if (insecureDev) process.env.MCP_ALLOW_INSECURE_DEV = "1";
+      const { errors } = silenceLogs();
+      refuseExit();
+
+      await expect(startHttpTransport()).rejects.toThrow("process.exit:1");
+      const logged = errors.join("\n");
+      expect(logged).toContain("CONDUIT_S2S_SECRET is shorter than 32 characters");
+      expect(logged).not.toContain(secret);
+    }
+  );
+
+  it("starts with a 32-character secret", async () => {
+    process.env.CONDUIT_S2S_SECRET = "x".repeat(32);
+    silenceLogs();
+    const { server } = await listen();
+    expect(server.listening).toBe(true);
+  });
+
   it.each([...KNOWN_PLACEHOLDER_SECRETS])(
     "refuses known placeholder %s and does not log it",
     async (placeholder) => {
@@ -290,7 +313,7 @@ describe("HTTP /mcp authentication", () => {
 
     const invalid = await postMcp(port, {
       ...credentialHeaders,
-      "x-gateway-s2s": mintS2sHeader("wrong-secret"),
+      "x-gateway-s2s": mintS2sHeader("wrong-secret-for-signature-verification"),
     });
     expect(invalid.status).toBe(401);
     const invalidBody = (await invalid.json()) as { error: string };

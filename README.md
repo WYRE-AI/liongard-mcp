@@ -15,15 +15,52 @@ An MCP (Model Context Protocol) server for interacting with the [Liongard](https
 >    ([classic token](https://github.com/settings/tokens/new?scopes=read:packages&description=liongard-mcp%20deploy)).
 >    Any GitHub account works — you do **not** need to be a member of the
 >    `wyre-technology` org to read its public packages.
-> 2. Add it as a build variable when prompted by the deploy flow:
->    - **Cloudflare Workers** → set a build variable named **`NODE_AUTH_TOKEN`** to your PAT
->      (Workers → Settings → Build → Variables and Secrets).
->    - **DigitalOcean App Platform** → set an encrypted env var named **`GITHUB_TOKEN`**
->      with scope **Build Time** to your PAT (the Dockerfile reads it for the install).
+> 2. In DigitalOcean App Platform, set an encrypted environment variable named
+>    **`GITHUB_TOKEN`** with **Build Time** scope to your PAT. The Dockerfile
+>    reads it during installation.
 
 [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/WYRE-AI/liongard-mcp/tree/main)
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/WYRE-AI/liongard-mcp)
+## Deployment models
+
+### Behind Conduit (supported)
+
+Conduit runs `liongard-mcp` as a container sidecar and calls it through the Conduit gateway.
+The gateway signs every `/mcp` request with `X-Gateway-S2S`. The sidecar receives its
+own `CONDUIT_S2S_SECRET`. This is the supported production path.
+Behind Conduit, CONDUIT_S2S_SECRET is the per-vendor key Conduit issues, not a shared master secret.
+
+### Self-hosted Node container (supported, with S2S)
+
+Set `MCP_TRANSPORT=http` and provide a real `CONDUIT_S2S_SECRET`. Use `AUTH_MODE=env`
+(the image default) with `LIONGARD_API_KEY` and `LIONGARD_INSTANCE`, or choose
+`AUTH_MODE=gateway` for per-request Liongard credentials. Both modes require a
+valid [`X-Gateway-S2S` signature](#http-authentication) on every `/mcp` request.
+
+The HTTP server refuses to start if the secret is missing or a known placeholder.
+For local development only, `MCP_ALLOW_INSECURE_DEV=1` permits an empty secret
+and binds only to `127.0.0.1`. The image sets `MCP_HTTP_HOST=0.0.0.0`, so unset
+it or set it to `127.0.0.1` for this mode.
+
+### Self-hosted Cloudflare Worker (not supported for production)
+
+Set `CONDUIT_S2S_SECRET` as a Worker secret. In every `AUTH_MODE`, the Worker
+(`src/worker.ts`) requires a valid `X-Gateway-S2S` header signed with that secret
+on every `/mcp` request except `OPTIONS` preflight. A missing or invalid signature
+returns 401. A missing or placeholder secret returns 503. For local development
+only, `MCP_ALLOW_INSECURE_DEV=1` permits an empty secret. Placeholders always fail.
+Both `/health` and `/healthz` stay open.
+
+By default, the Worker sends no `Access-Control-Allow-Origin` header. Set
+`CORS_ALLOWED_ORIGINS` to a comma-separated list of exact origins to echo
+matching origins with `Vary: Origin`. Wildcards are ignored.
+
+The Deploy to Cloudflare button has been removed because the deployment flow
+does not prompt for `CONDUIT_S2S_SECRET`.
+
+### Durable Objects
+
+This repo does not ship a Durable Object entry.
 
 ## Features
 
@@ -64,7 +101,7 @@ Copy [`.env.example`](.env.example). Stdio and `AUTH_MODE=env` read the Liongard
 | `MCP_HTTP_HOST` | No | Bind address when a real `CONDUIT_S2S_SECRET` is set. Unset keeps `0.0.0.0`, which is what the container image sets, so container deploys stay on every interface inside the container. Without a secret the dev bypass binds `127.0.0.1` instead. |
 | `MCP_HTTP_PORT` | No | HTTP port. Defaults to `8080`. |
 
-`/health` stays unauthenticated and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
+`/health` is a health check (no credentials required) and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
 
 ### HTTP authentication
 

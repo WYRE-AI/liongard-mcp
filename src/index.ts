@@ -32,24 +32,9 @@ import {
   resolveGatewayCredentials,
   type LiongardCredentials,
 } from "./mcp-server.js";
-import { verifyS2sHeader, S2S_HEADER } from "./s2s-verify.js";
+import { KNOWN_PLACEHOLDER_SECRETS, verifyS2sHeader, S2S_HEADER } from "./s2s-verify.js";
 
-/**
- * Public example values. A copied placeholder must not verify as a real
- * secret, and it is not bypassed by MCP_ALLOW_INSECURE_DEV.
- */
-export const KNOWN_PLACEHOLDER_SECRETS = new Set([
-  "replace-with-a-real-secret",
-  "your-s2s-secret",
-  "your-secret",
-  "changeme",
-  "change-me",
-  "placeholder",
-  "secret",
-  "example",
-  "replace-me",
-  "s2s-secret",
-]);
+export { KNOWN_PLACEHOLDER_SECRETS };
 
 const MISSING_S2S_SECRET_ERROR =
   "Refusing to start HTTP server: CONDUIT_S2S_SECRET is empty. " +
@@ -166,6 +151,10 @@ export async function startHttpTransport(): Promise<Server> {
   const port = parseInt(process.env.MCP_HTTP_PORT || "8080", 10);
   const host = resolveBindHost(insecureDev);
   const authMode = (process.env.AUTH_MODE as AuthMode) || "env";
+  if (authMode !== "env" && authMode !== "gateway") {
+    console.error('Refusing to start HTTP server: Invalid AUTH_MODE: expected "env" or "gateway".');
+    process.exit(1);
+  }
   const isGatewayMode = authMode === "gateway";
 
   const httpServer = createServer(

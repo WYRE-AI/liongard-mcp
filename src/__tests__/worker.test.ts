@@ -7,23 +7,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import worker, { type Env } from "../worker.js";
-
-const MCP_HEADERS = {
-  Accept: "application/json, text/event-stream",
-  "Content-Type": "application/json",
-};
-
-async function mcp(body: unknown, env: Env = {}, extraHeaders: Record<string, string> = {}): Promise<Response> {
-  return worker.fetch(
-    new Request("http://worker.local/mcp", {
-      method: "POST",
-      headers: { ...MCP_HEADERS, ...extraHeaders },
-      body: JSON.stringify(body),
-    }),
-    env
-  );
-}
+import worker from "../worker.js";
+import { mcp } from "./worker-helpers.js";
 
 describe("Cloudflare Worker entrypoint", () => {
   it("serves a shallow health probe", async () => {
@@ -38,7 +23,7 @@ describe("Cloudflare Worker entrypoint", () => {
       {}
     );
     expect(res.status).toBe(204);
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
   it("404s unknown paths", async () => {
@@ -62,7 +47,7 @@ describe("Cloudflare Worker entrypoint", () => {
     expect(body.result?.serverInfo?.name).toBe("liongard-mcp");
   });
 
-  it("lists all tools without credentials", async () => {
+  it("lists all tools without Liongard credentials", async () => {
     const res = await mcp({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { result?: { tools?: { name: string }[] } };
@@ -97,5 +82,6 @@ describe("Cloudflare Worker entrypoint", () => {
       { AUTH_MODE: "gateway" }
     );
     expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ error: "Missing credentials" });
   });
 });

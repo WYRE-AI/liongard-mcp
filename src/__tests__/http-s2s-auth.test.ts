@@ -367,3 +367,21 @@ describe("HTTP /mcp authentication", () => {
     expect(getClientMock).not.toHaveBeenCalled();
   });
 });
+
+describe("HTTP mode validation", () => {
+  it("refuses an unknown mode at startup", async () => {
+    process.env.CONDUIT_S2S_SECRET = S2S_SECRET;
+    process.env.AUTH_MODE = "other";
+    const { errors } = silenceLogs();
+    refuseExit();
+    await expect(startHttpTransport()).rejects.toThrow("process.exit:1");
+    expect(errors.join("\n")).toContain('Invalid AUTH_MODE: expected "env" or "gateway".');
+  });
+  it.each([undefined, "", "env", "gateway"])("starts with mode %s", async (mode) => {
+    process.env.CONDUIT_S2S_SECRET = S2S_SECRET;
+    if (mode !== undefined) process.env.AUTH_MODE = mode;
+    silenceLogs();
+    const { server } = await listen();
+    expect(server.listening).toBe(true);
+  });
+});

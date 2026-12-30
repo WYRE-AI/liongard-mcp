@@ -28,6 +28,7 @@ An MCP (Model Context Protocol) server for interacting with the [Liongard](https
 Conduit runs `liongard-mcp` as a container sidecar and calls it through the Conduit gateway.
 The gateway signs every `/mcp` request with `X-Gateway-S2S`. The sidecar receives its
 own `CONDUIT_S2S_SECRET`. This is the supported production path.
+Behind Conduit, CONDUIT_S2S_SECRET is the per-vendor key Conduit issues, not a shared master secret.
 
 ### Self-hosted Node container (supported, with S2S)
 
@@ -100,7 +101,7 @@ Copy [`.env.example`](.env.example). Stdio and `AUTH_MODE=env` read the Liongard
 | `MCP_HTTP_HOST` | No | Bind address when a real `CONDUIT_S2S_SECRET` is set. Unset keeps `0.0.0.0`, which is what the container image sets, so container deploys stay on every interface inside the container. Without a secret the dev bypass binds `127.0.0.1` instead. |
 | `MCP_HTTP_PORT` | No | HTTP port. Defaults to `8080`. |
 
-`/health` stays unauthenticated and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
+`/health` is a health check (no credentials required) and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
 
 ### HTTP authentication
 

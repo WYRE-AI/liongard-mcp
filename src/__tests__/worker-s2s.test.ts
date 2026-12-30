@@ -103,3 +103,32 @@ describe("Worker CORS", () => {
     expect(res.headers.get(allowOrigin)).toBeNull();
   });
 });
+
+describe("Worker configuration validation", () => {
+  it.each([undefined, "1"])("rejects 31 characters with dev flag %s", async (flag) => {
+    expect((await post({ CONDUIT_S2S_SECRET: "x".repeat(31), MCP_ALLOW_INSECURE_DEV: flag })).status).toBe(503);
+  });
+  it("accepts a signed request with 32 characters", async () => {
+    const key = "x".repeat(32);
+    expect((await post({ CONDUIT_S2S_SECRET: key }, sign(key))).status).toBe(200);
+  });
+  it("checks signing before rejecting an unknown mode", async () => {
+    const env = { ...configured, AUTH_MODE: "other" };
+    expect((await post(env)).status).toBe(401);
+    const res = await post(env, sign());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Invalid AUTH_MODE: expected "env" or "gateway".' });
+  });
+  it.each([undefined, "", "env", "gateway"])("accepts mode %s", async (AUTH_MODE) => {
+    const res = await post({ ...configured, AUTH_MODE }, sign());
+    expect(res.status).toBe(AUTH_MODE === "gateway" ? 401 : 200);
+    if (AUTH_MODE === "gateway") expect(await res.json()).toMatchObject({ error: "Missing credentials" });
+  });
+  it.each([undefined, "https://denied.example"])("varies by Origin for %s", async (Origin) => {
+    const res = await worker.fetch(new Request("https://worker.local/health", {
+      headers: Origin ? { Origin } : {},
+    }), { CORS_ALLOWED_ORIGINS: origin });
+    expect(res.headers.get("Vary")).toBe("Origin");
+    expect(res.headers.get(allowOrigin)).toBeNull();
+  });
+});

@@ -1,3 +1,7 @@
+/**
+ * Shared input schema for v1 list tools' optional one-based `page` and
+ * `pageSize` (items per page) parameters.
+ */
 export const v1PaginationProperties = {
   page: {
     type: "integer",
@@ -43,6 +47,20 @@ function normalizeResponse(response: unknown) {
   return result;
 }
 
+/**
+ * Calls a v1 list endpoint with the caller's one-based page converted to a
+ * zero-based page. A page size without a page selects upstream page 0.
+ * If both arguments are omitted and no default applies, pagination stays unset.
+ *
+ * @param args - Tool arguments containing optional `page` and `pageSize`.
+ * @param list - Upstream list method that receives the translated parameters.
+ * @param defaultPageSize - Size to use when `pageSize` is omitted. Supplying
+ *   this default enables pagination even when the caller omits both arguments.
+ * @returns A tool result with JSON text. Page references in response metadata
+ *   are one-based, while records, counts, and flags remain unchanged. If a
+ *   supplied page is not a positive safe integer, returns an `isError` result
+ *   without calling `list`.
+ */
 export async function listV1(
   args: Record<string, unknown>,
   list: (params: { page?: number; pageSize?: number }) => Promise<unknown>,

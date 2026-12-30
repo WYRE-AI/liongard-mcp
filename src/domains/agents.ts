@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listResult, v2PaginationProperties, pageParams, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Agent domain tool definitions
@@ -15,18 +16,11 @@ export const agentTools: Tool[] = [
   {
     name: "liongard_agents_list",
     description:
-      "List agents in Liongard with pagination. Agents are installed on-premise to facilitate inspections and data collection.",
+      "List agents in Liongard with pagination. Agents are installed on-premise to facilitate inspections and data collection. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
       },
     },
   },
@@ -63,19 +57,15 @@ export async function handleAgentTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {
     case "liongard_agents_list": {
       const params = args as { page?: number; pageSize?: number };
-      const response = await client.agents.list({
-        page: params.page,
-        pageSize: params.pageSize,
-      });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      const pagination = pageParams(params);
+      const response = await client.agents.list(pagination);
+      return listResult(response, args, pagination);
     }
 
     case "liongard_agents_delete": {

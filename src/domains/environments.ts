@@ -6,6 +6,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listResult, v2PaginationProperties, type ToolResult } from "../utils/pagination.js";
 
 /**
  * Environment domain tool definitions
@@ -14,18 +15,11 @@ export const environmentTools: Tool[] = [
   {
     name: "liongard_environments_list",
     description:
-      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier.",
+      "List environments (customers/companies) in Liongard with pagination. Returns environment details including name, status, and tier. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 50)",
-        },
+        ...v2PaginationProperties(),
       },
     },
   },
@@ -108,19 +102,15 @@ export async function handleEnvironmentTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }> {
+): Promise<ToolResult> {
   const client = await getClient(credentials);
 
   switch (name) {
     case "liongard_environments_list": {
       const params = args as { page?: number; pageSize?: number };
-      const response = await client.environments.list({
-        page: params.page,
-        pageSize: params.pageSize,
-      });
-      return {
-        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-      };
+      const pagination = { page: params.page, pageSize: params.pageSize ?? 50 };
+      const response = await client.environments.list(pagination);
+      return listResult(response, args, pagination);
     }
 
     case "liongard_environments_get": {

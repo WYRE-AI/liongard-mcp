@@ -7,6 +7,7 @@
 
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { getClient, type LiongardCredentials } from "../utils/client.js";
+import { listResult, v2PaginationProperties, pageParams, type ToolResult } from "../utils/pagination.js";
 import {
   buildDetectionCard,
   DETECTION_CARD_META,
@@ -20,18 +21,11 @@ export const detectionTools: Tool[] = [
   {
     name: "liongard_detections_list",
     description:
-      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`.",
+      "List detections in Liongard via POST /api/v2/detections. Defaults to the last 30 days; pass startDate/endDate (ISO-8601) to override the date range. Returns a paginated envelope with `Data` and `Pagination`. Set includePaginationMetadata to true for a single object with top-level fields items, page, pageSize, total (when known), hasMore, and nextPage.",
     inputSchema: {
       type: "object",
       properties: {
-        page: {
-          type: "number",
-          description: "Page number (1-indexed, default: 1)",
-        },
-        pageSize: {
-          type: "number",
-          description: "Number of items per page (default: 25)",
-        },
+        ...v2PaginationProperties(25),
         startDate: {
           type: "string",
           description:
@@ -76,11 +70,7 @@ export async function handleDetectionTool(
   name: string,
   args: Record<string, unknown>,
   credentials?: LiongardCredentials
-): Promise<{
-  content: { type: "text"; text: string }[];
-  structuredContent?: Record<string, unknown>;
-  isError?: boolean;
-}> {
+): Promise<ToolResult & { structuredContent?: Record<string, unknown> }> {
   const client = await getClient(credentials);
 
   switch (name) {
@@ -93,16 +83,14 @@ export async function handleDetectionTool(
         filters?: Array<Record<string, unknown>>;
       };
       try {
+        const pagination = pageParams(params, 25);
         const response = await client.detections.list({
-          page: params.page,
-          pageSize: params.pageSize,
+          ...pagination,
           startDate: params.startDate,
           endDate: params.endDate,
           filters: params.filters,
         });
-        return {
-          content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
-        };
+        return listResult(response, args, { ...pagination, pageSize: pagination.pageSize ?? 25 });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return {

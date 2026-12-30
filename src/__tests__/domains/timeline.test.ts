@@ -35,7 +35,7 @@ describe("timeline domain", () => {
       expect(timelineTools).toHaveLength(1);
     });
 
-    it("should have liongard_timeline_list tool with only page/pageSize", () => {
+    it("should have liongard_timeline_list tool with pagination options", () => {
       const listTool = timelineTools.find(
         (t) => t.name === "liongard_timeline_list"
       );

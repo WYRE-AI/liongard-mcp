@@ -58,6 +58,28 @@ describe.each([
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.search).toBe(path === "timeline" ? "?page=0&pageSize=50" : "");
     expect(JSON.parse(result.content[0].text)).toEqual(rows);
+    if (path === "timeline") {
+      expect(result._meta?.pagination.pageSize).toBe(50);
+    } else {
+      expect(result).toEqual({ content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] });
+      const all = await handle(name, { includePaginationMetadata: true }, credentials);
+      expect(new URL(fetch.mock.calls[1][0]).search).toBe("");
+      expect(JSON.parse(all.content[0].text)).toEqual({
+        items: rows, page: 1, pageSize: rows.length, total: rows.length, hasMore: false, nextPage: null,
+      });
+    }
+  });
+
+  it("sends the default size and infers continuation without a total", async () => {
+    const rows = Array.from({ length: 50 }, (_, ID) => ({ ID }));
+    const fetch = mockResponse(rows);
+    const args = { page: 2, includePaginationMetadata: true };
+    const result = await handle(name, args, credentials);
+    expect(new URL(fetch.mock.calls[0][0]).search).toBe("?page=1&pageSize=50");
+    expect(result.content).toHaveLength(1);
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      items: rows, page: 2, pageSize: 50, hasMore: true, nextPage: 3,
+    });
   });
 
   it("keeps totals, flags and data while translating wrapped page references", async () => {
@@ -67,9 +89,23 @@ describe.each([
     };
     mockResponse({ Data, Pagination });
     const result = await handle(name, { page: 1, pageSize: 2 }, credentials);
+    expect(JSON.parse(result.content[1].text)).toEqual({
+      pagination: { page: 1, pageSize: 2, total: 820, hasMore: true, nextPage: 2 },
+    });
     expect(JSON.parse(result.content[0].text)).toEqual({
       Data,
       Pagination: { ...Pagination, CurrentPage: 1, NextPage: 2 },
+    });
+  });
+
+  it("uses a body total to stop on an exactly full final page", async () => {
+    const items = [{ ID: 3 }, { ID: 4 }];
+    mockResponse({ items, Meta: { TotalCount: 4, Page: 1 } });
+    const result = await handle(name, {
+      page: 2, pageSize: 2, includePaginationMetadata: true,
+    }, credentials);
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      items, page: 2, pageSize: 2, total: 4, hasMore: false, nextPage: null,
     });
   });
 
@@ -78,7 +114,7 @@ describe.each([
     const result = await handle(name, { page: 3 }, credentials);
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.searchParams.get("page")).toBe("2");
-    expect(url.searchParams.get("pageSize")).toBe(path === "timeline" ? "50" : null);
+    expect(url.searchParams.get("pageSize")).toBe("50");
     expect(JSON.parse(result.content[0].text)).toEqual({
       data: [], meta: { page: 3, nextPage: null, totalPages: 3 },
     });

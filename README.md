@@ -110,19 +110,50 @@ MCP_TRANSPORT=http MCP_ALLOW_INSECURE_DEV=1 npm start
 
 ### List pagination
 
-Use whole numbers starting at `page: 1`. For example, pass `{"page": 1, "pageSize": 100}`
-to `liongard_inspections_launchpoints` for the first 100 records, then change
-`page` to 2 for the next 100.
+Pages start at 1. For example, `{"page": 2}` requests the second 50 systems
+from `liongard_systems_list`. Pass `pageSize` to choose a different size.
+Supplying only `pageSize` starts at the first page.
 
-- `liongard_inspections_launchpoints`, `liongard_inspections_inspectors`, and
-  `liongard_systems_list` return all records when you omit both parameters.
-  The client sets no default page size and the v1 API documents none.
-- `liongard_timeline_list` requests the first 50 entries by default. This is
-  the client default. The v1 timeline endpoint may ignore pagination.
+| Tools | Size when only `page` is set | When both arguments are omitted |
+| --- | --- | --- |
+| `liongard_systems_list`, `liongard_inspections_launchpoints`, `liongard_inspections_inspectors` | 50 | All records, uncapped |
+| `liongard_timeline_list` | 50 | Requests the first 50 entries |
+| `liongard_environments_list` | 50 | Requests the first 50 records |
+| `liongard_agents_list`, `liongard_inventory_devices`, `liongard_inventory_identities`, `liongard_metrics_evaluate`, `liongard_metrics_evaluate_systems` | 50 | First 50 records |
+| `liongard_detections_list` | 25 | First 25 records |
 
-These four tools translate page 1 to v1 page 0. They return plain arrays intact.
-When Liongard includes pagination metadata, the tools preserve totals and
-continuation hints and display page numbers starting at 1.
+The server translates page 1 to page 0 for v1 and sends page 1 to v2.
+Timeline may ignore pagination. The server keeps every returned record.
+
+By default, paginated results keep the original JSON in `content[0].text`.
+The second text item contains only pagination details, also available in
+`_meta.pagination`. For example, a second text item might contain
+
+```json
+{"pagination":{"page":2,"pageSize":50,"total":120,"hasMore":true,"nextPage":3}}
+```
+
+Set `includePaginationMetadata` to `true` for a single JSON text item.
+For example, the last page of a three-record result with a page size of two
+could look like this.
+
+```json
+{"items":[{"ID":3}],"page":2,"pageSize":2,"total":3,"hasMore":false,"nextPage":null}
+```
+
+Use `nextPage` for the next request with the same filters and page size.
+Stop when it is `null`. The server uses continuation hints from the response
+body, then the total if available. A valid body total takes precedence over
+`X-Total-Count`, `X-Total`, `X-Total-Rows`, and the total in a JSON `X-Pagination`
+header, checked in that order. The server ignores malformed counts and returns
+only the count from these headers. It makes no extra requests.
+If the total is unknown, `total` is omitted. Without hints or a total, a full
+page implies another page may exist, so the final request can return an empty list.
+
+Uncapped systems, launchpoints and inspectors calls still return just the original
+payload by default. With `includePaginationMetadata: true`, they return all rows
+on page 1 with `pageSize` and `total` both equal to the row count (including zero),
+`hasMore: false` and `nextPage: null`.
 
 ## Development
 

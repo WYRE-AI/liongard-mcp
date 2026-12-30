@@ -13,6 +13,14 @@
 
 ### Fixed
 
+- **Page-only requests now send a page size (WYREAI-2530).** Supplying `page`
+  requests 50 records by default, or 25 for detections. This prevents systems,
+  launchpoints and inspectors from repeating the full list on every page.
+  Omit both arguments to keep retrieving all records from those three tools.
+  Paginated results keep the original first text item and add navigation details
+  in a second item. Set `includePaginationMetadata` to `true` for a single JSON
+  object with the records, next page and total when available.
+
 - **V1 list tools no longer skip the first page (WYREAI-2530).** Launchpoints,
   inspectors, systems, and timeline now translate caller page 1 to upstream
   page 0, reject invalid pages, and return 1-based page numbers in pagination

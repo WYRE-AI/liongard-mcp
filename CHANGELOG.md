@@ -13,6 +13,12 @@
 
 ### Fixed
 
+- **V1 list tools no longer skip the first page (WYREAI-2530).** Launchpoints,
+  inspectors, systems, and timeline now translate caller page 1 to upstream
+  page 0, reject invalid pages, and return 1-based page numbers in pagination
+  metadata. Omitting both pagination arguments still returns all launchpoints,
+  inspectors, or systems. Timeline retains its client default of 50 entries.
+
 - **The HTTP transport no longer exits on a malformed request (WYREAI-741).** The request
   target was parsed against the client-supplied `Host` header, and a value that does not parse
   (or a target such as `//`) threw inside the request listener before authentication. The
